@@ -1,0 +1,18 @@
+{
+  "name": "Budget Tracker — Trung Quốc 2027",
+  "short_name": "Budget",
+  "description": "Tracker ngân sách & quỹ du lịch",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0d0d0d",
+  "theme_color": "#0d0d0d",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

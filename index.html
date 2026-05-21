@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0d0d0d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Budget">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>Budget Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Sora:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0d0d0d;
+  --bg2: #161616;
+  --bg3: #1e1e1e;
+  --bg4: #272727;
+  --text: #f0f0f0;
+  --muted: #666;
+  --muted2: #444;
+  --green: #4ade80;
+  --green-dim: #1a3d26;
+  --red: #f87171;
+  --red-dim: #3d1a1a;
+  --amber: #fbbf24;
+  --amber-dim: #3d2e0a;
+  --teal: #2dd4bf;
+  --purple: #a78bfa;
+  --pink: #f472b6;
+  --blue: #60a5fa;
+  --border: rgba(255,255,255,0.07);
+  --radius: 16px;
+  --radius-sm: 10px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; background: var(--bg); color: var(--text); font-family: 'Sora', sans-serif; font-size: 15px; overscroll-behavior: none; }
+body { display: flex; flex-direction: column; max-width: 480px; margin: 0 auto; }
+
+.topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 56px 20px 16px;
+  background: var(--bg);
+  position: sticky; top: 0; z-index: 10;
+  border-bottom: 1px solid var(--border);
+}
+.topbar-title { font-size: 18px; font-weight: 600; }
+.topbar-month { display: flex; align-items: center; gap: 6px; }
+.nav-btn {
+  width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--border);
+  background: var(--bg2); color: var(--text); font-size: 16px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+}
+.nav-btn:active { background: var(--bg3); transform: scale(0.95); }
+.month-text { font-size: 13px; color: var(--muted); font-family: 'DM Mono', monospace; min-width: 80px; text-align: center; }
+
+.tabs {
+  display: flex; background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  padding: 0 20px;
+}
+.tab {
+  flex: 1; padding: 12px 0; text-align: center; font-size: 13px; font-weight: 500;
+  color: var(--muted); border-bottom: 2px solid transparent; cursor: pointer;
+  transition: color 0.2s;
+}
+.tab.active { color: var(--green); border-bottom-color: var(--green); }
+
+.content { flex: 1; overflow-y: auto; padding: 16px 20px 100px; }
+
+/* Summary */
+.summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+.summary-card {
+  background: var(--bg2); border-radius: var(--radius); padding: 16px;
+  border: 1px solid var(--border);
+}
+.summary-card.full { grid-column: 1 / -1; }
+.summary-label { font-size: 11px; color: var(--muted); font-family: 'DM Mono', monospace; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 6px; }
+.summary-val { font-size: 22px; font-weight: 600; font-family: 'DM Mono', monospace; }
+.green-text { color: var(--green); }
+.red-text { color: var(--red); }
+.amber-text { color: var(--amber); }
+.muted-text { color: var(--muted); }
+
+/* Category bars */
+.section-label { font-size: 11px; color: var(--muted); font-family: 'DM Mono', monospace; text-transform: uppercase; letter-spacing: 0.08em; margin: 20px 0 12px; }
+.cat-item {
+  background: var(--bg2); border-radius: var(--radius-sm); padding: 14px 16px;
+  border: 1px solid var(--border); margin-bottom: 8px;
+}
+.cat-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.cat-left { display: flex; align-items: center; gap: 10px; }
+.cat-emoji { font-size: 18px; width: 36px; height: 36px; background: var(--bg3); border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+.cat-name { font-size: 14px; font-weight: 500; }
+.cat-sub { font-size: 11px; color: var(--muted); font-family: 'DM Mono', monospace; }
+.cat-right { text-align: right; }
+.cat-spent { font-size: 14px; font-weight: 600; font-family: 'DM Mono', monospace; }
+.cat-budget { font-size: 11px; color: var(--muted); font-family: 'DM Mono', monospace; }
+.bar-track { height: 4px; background: var(--bg4); border-radius: 2px; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 2px; transition: width 0.5s cubic-bezier(0.4,0,0.2,1); }
+
+/* Add form */
+.add-panel {
+  background: var(--bg2); border-radius: var(--radius); padding: 20px;
+  border: 1px solid var(--border); margin-bottom: 16px;
+}
+.input-group { margin-bottom: 12px; }
+.input-label { font-size: 11px; color: var(--muted); font-family: 'DM Mono', monospace; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; display: block; }
+input, select {
+  width: 100%; background: var(--bg3); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); color: var(--text); font-family: 'Sora', sans-serif;
+  font-size: 15px; padding: 13px 14px; outline: none; appearance: none;
+  transition: border-color 0.2s;
+}
+input:focus, select:focus { border-color: var(--green); }
+input::placeholder { color: var(--muted); }
+select option { background: var(--bg3); }
+.input-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.add-btn {
+  width: 100%; padding: 15px; background: var(--green); color: #000;
+  border: none; border-radius: var(--radius-sm); font-family: 'Sora', sans-serif;
+  font-size: 15px; font-weight: 600; cursor: pointer; transition: opacity 0.2s, transform 0.1s;
+  margin-top: 4px;
+}
+.add-btn:active { opacity: 0.8; transform: scale(0.98); }
+
+/* Transactions */
+.tx-item {
+  display: flex; align-items: center; gap: 12px; padding: 14px 16px;
+  background: var(--bg2); border-radius: var(--radius-sm); margin-bottom: 8px;
+  border: 1px solid var(--border);
+}
+.tx-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.tx-body { flex: 1; min-width: 0; }
+.tx-name { font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tx-meta { font-size: 11px; color: var(--muted); font-family: 'DM Mono', monospace; margin-top: 2px; }
+.tx-amt { font-size: 14px; font-weight: 600; font-family: 'DM Mono', monospace; color: var(--red); flex-shrink: 0; }
+.tx-del { background: none; border: none; color: var(--muted2); cursor: pointer; font-size: 18px; padding: 4px 6px; border-radius: 6px; flex-shrink: 0; }
+.tx-del:active { background: var(--bg3); }
+.empty-state { text-align: center; padding: 48px 0; color: var(--muted); }
+.empty-icon { font-size: 40px; margin-bottom: 12px; }
+.empty-text { font-size: 14px; }
+
+/* Trip tab */
+.trip-hero {
+  background: var(--bg2); border-radius: var(--radius); padding: 24px 20px;
+  border: 1px solid var(--border); margin-bottom: 16px; text-align: center;
+}
+.trip-flag { font-size: 48px; margin-bottom: 12px; }
+.trip-title { font-size: 16px; font-weight: 600; margin-bottom: 4px; }
+.trip-date { font-size: 12px; color: var(--muted); font-family: 'DM Mono', monospace; }
+.countdown-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 20px 0; }
+.cd-box { background: var(--bg3); border-radius: var(--radius-sm); padding: 14px 8px; text-align: center; }
+.cd-num { font-size: 26px; font-weight: 600; font-family: 'DM Mono', monospace; color: var(--green); }
+.cd-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-top: 4px; }
+.prog-section { background: var(--bg2); border-radius: var(--radius); padding: 20px; border: 1px solid var(--border); margin-bottom: 12px; }
+.prog-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+.prog-label { font-size: 14px; font-weight: 500; }
+.prog-pct { font-size: 20px; font-weight: 600; font-family: 'DM Mono', monospace; color: var(--green); }
+.prog-bar { height: 10px; background: var(--bg3); border-radius: 5px; overflow: hidden; margin-bottom: 14px; }
+.prog-fill { height: 100%; background: var(--green); border-radius: 5px; transition: width 0.6s cubic-bezier(0.4,0,0.2,1); }
+.prog-nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
+.prog-num-val { font-size: 16px; font-weight: 600; font-family: 'DM Mono', monospace; }
+.prog-num-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-top: 2px; }
+.tip-card {
+  background: var(--green-dim); border: 1px solid rgba(74,222,128,0.2);
+  border-radius: var(--radius-sm); padding: 14px 16px; font-size: 13px;
+  color: var(--green); line-height: 1.6;
+}
+.tip-card.warn { background: var(--amber-dim); border-color: rgba(251,191,36,0.2); color: var(--amber); }
+
+/* Floating tab bar */
+.tabbar {
+  position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+  width: 100%; max-width: 480px;
+  display: flex; background: var(--bg2); border-top: 1px solid var(--border);
+  padding: 8px 0 max(8px, env(safe-area-inset-bottom));
+  z-index: 20;
+}
+.tbar-btn {
+  flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px;
+  background: none; border: none; color: var(--muted); cursor: pointer;
+  font-family: 'Sora', sans-serif; font-size: 10px; padding: 6px 0;
+  transition: color 0.2s;
+}
+.tbar-btn.active { color: var(--green); }
+.tbar-icon { font-size: 22px; }
+
+.page { display: none; }
+.page.active { display: block; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-title" id="pageTitle">Tháng này</div>
+  <div class="topbar-month" id="monthNav" style="display:none">
+    <button class="nav-btn" onclick="changeMonth(-1)">‹</button>
+    <span class="month-text" id="monthLabel"></span>
+    <button class="nav-btn" onclick="changeMonth(1)">›</button>
+  </div>
+</div>
+
+<div class="content">
+
+  <!-- TRANG TỔNG QUAN -->
+  <div class="page active" id="page-home">
+    <div id="monthNavInline" style="display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:16px">
+      <button class="nav-btn" onclick="changeMonth(-1)">‹</button>
+      <span class="month-text" id="monthLabel2" style="font-size:14px;color:var(--text)"></span>
+      <button class="nav-btn" onclick="changeMonth(1)">›</button>
+    </div>
+    <div class="summary-grid">
+      <div class="summary-card">
+        <div class="summary-label">Đã chi</div>
+        <div class="summary-val red-text" id="s-spent">0đ</div>
+      </div>
+      <div class="summary-card">
+        <div class="summary-label">Còn lại</div>
+        <div class="summary-val green-text" id="s-left">8tr</div>
+      </div>
+      <div class="summary-card full">
+        <div class="summary-label">Lương tháng</div>
+        <div class="summary-val" style="font-size:18px">8.000.000đ</div>
+        <div style="margin-top:12px">
+          <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:6px;font-family:'DM Mono',monospace">
+            <span>0%</span><span id="pct-label">0%</span><span>100%</span>
+          </div>
+          <div class="bar-track" style="height:6px">
+            <div class="bar-fill" id="main-bar" style="width:0%;background:var(--green)"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="section-label">Từng khoản</div>
+    <div id="catList"></div>
+  </div>
+
+  <!-- TRANG THÊM -->
+  <div class="page" id="page-add">
+    <div class="add-panel">
+      <div class="input-group">
+        <label class="input-label">Tên khoản</label>
+        <input type="text" id="txName" placeholder="vd: cafe, xăng, tiền nhà...">
+      </div>
+      <div class="input-row">
+        <div class="input-group">
+          <label class="input-label">Số tiền (đ)</label>
+          <input type="number" id="txAmt" placeholder="50000" inputmode="numeric">
+        </div>
+        <div class="input-group">
+          <label class="input-label">Ngày</label>
+          <input type="date" id="txDate">
+        </div>
+      </div>
+      <div class="input-group">
+        <label class="input-label">Danh mục</label>
+        <select id="txCat">
+          <option value="chitieu">🛍 Chi tiêu cá nhân</option>
+          <option value="dulich">✈️ Quỹ du lịch</option>
+          <option value="bame">❤️ Gửi ba mẹ</option>
+          <option value="tktk">🐷 Tiết kiệm</option>
+          <option value="tutthien">⭐ Từ thiện</option>
+          <option value="duphong">🛡 Dự phòng</option>
+        </select>
+      </div>
+      <button class="add-btn" onclick="addTx()">+ Thêm vào</button>
+    </div>
+    <div class="section-label">Lịch sử — tháng này</div>
+    <div id="txList"></div>
+  </div>
+
+  <!-- TRANG DU LỊCH -->
+  <div class="page" id="page-trip">
+    <div class="trip-hero">
+      <div class="trip-flag">🇨🇳</div>
+      <div class="trip-title">Trung Quốc 2027</div>
+      <div class="trip-date">20 / 02 / 2027 — 5 ngày</div>
+      <div class="countdown-grid" id="countdown"></div>
+    </div>
+    <div class="prog-section">
+      <div class="prog-header">
+        <span class="prog-label">Quỹ du lịch</span>
+        <span class="prog-pct" id="prog-pct">0%</span>
+      </div>
+      <div class="prog-bar"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
+      <div class="prog-nums">
+        <div>
+          <div class="prog-num-val green-text" id="prog-got">0đ</div>
+          <div class="prog-num-label">Đã gom</div>
+        </div>
+        <div>
+          <div class="prog-num-val muted-text">30tr</div>
+          <div class="prog-num-label">Mục tiêu</div>
+        </div>
+        <div>
+          <div class="prog-num-val red-text" id="prog-left">30tr</div>
+          <div class="prog-num-label">Còn thiếu</div>
+        </div>
+      </div>
+    </div>
+    <div class="tip-card" id="tip-card"></div>
+  </div>
+
+</div>
+
+<!-- TAB BAR -->
+<div class="tabbar">
+  <button class="tbar-btn active" onclick="switchPage('home',this)">
+    <span class="tbar-icon">📊</span>Tổng quan
+  </button>
+  <button class="tbar-btn" onclick="switchPage('add',this)">
+    <span class="tbar-icon">➕</span>Thêm chi
+  </button>
+  <button class="tbar-btn" onclick="switchPage('trip',this)">
+    <span class="tbar-icon">✈️</span>Du lịch
+  </button>
+</div>
+
+<script>
+const SALARY = 8000000;
+const GOAL = 30000000;
+const TRIP = new Date('2027-02-20');
+const CATS = {
+  chitieu:{name:'Chi tiêu',emoji:'🛍',budget:2000000,color:'#a78bfa'},
+  dulich:{name:'Du lịch',emoji:'✈️',budget:3000000,color:'#4ade80'},
+  bame:{name:'Ba mẹ',emoji:'❤️',budget:1500000,color:'#f87171'},
+  tktk:{name:'Tiết kiệm',emoji:'🐷',budget:1000000,color:'#60a5fa'},
+  tutthien:{name:'Từ thiện',emoji:'⭐',budget:200000,color:'#f472b6'},
+  duphong:{name:'Dự phòng',emoji:'🛡',budget:300000,color:'#94a3b8'},
+};
+
+let curM = new Date().getMonth(), curY = new Date().getFullYear();
+let txs = JSON.parse(localStorage.getItem('budget_txs') || '[]');
+
+const fmt = n => {
+  const r = Math.round(n);
+  if(Math.abs(r) >= 1000000) return (r/1000000).toFixed(r%1000000===0?0:1)+'tr';
+  if(Math.abs(r) >= 1000) return Math.round(r/1000)+'k';
+  return r+'đ';
+};
+const fmtFull = n => Math.round(n).toLocaleString('vi-VN')+'đ';
+
+function save(){ localStorage.setItem('budget_txs', JSON.stringify(txs)); }
+
+function monthTxs(){
+  return txs.filter(t=>{ const d=new Date(t.date); return d.getMonth()===curM&&d.getFullYear()===curY; });
+}
+
+function changeMonth(d){
+  curM+=d; if(curM>11){curM=0;curY++;} if(curM<0){curM=11;curY--;}
+  render();
+}
+
+function addTx(){
+  const name=document.getElementById('txName').value.trim();
+  const amt=parseInt(document.getElementById('txAmt').value)||0;
+  const cat=document.getElementById('txCat').value;
+  const date=document.getElementById('txDate').value||new Date().toISOString().slice(0,10);
+  if(!name||!amt){ document.getElementById('txName').focus(); return; }
+  txs.push({id:Date.now(),name,amt,cat,date});
+  save();
+  document.getElementById('txName').value='';
+  document.getElementById('txAmt').value='';
+  document.getElementById('txName').focus();
+  render();
+}
+
+function delTx(id){
+  if(!confirm('Xóa khoản này?')) return;
+  txs=txs.filter(t=>t.id!==id); save(); render();
+}
+
+const MN=['Tháng 1','Tháng 2','Tháng 3','Tháng 4','Tháng 5','Tháng 6','Tháng 7','Tháng 8','Tháng 9','Tháng 10','Tháng 11','Tháng 12'];
+
+function render(){
+  const label = MN[curM]+' '+curY;
+  const el1=document.getElementById('monthLabel'); if(el1) el1.textContent=label;
+  const el2=document.getElementById('monthLabel2'); if(el2) el2.textContent=label;
+
+  const mt=monthTxs();
+  const spent=mt.reduce((s,t)=>s+t.amt,0);
+  const left=SALARY-spent;
+  const pct=Math.min(100,Math.round(spent/SALARY*100));
+
+  document.getElementById('s-spent').textContent=fmtFull(spent);
+  document.getElementById('s-left').textContent=fmtFull(Math.max(0,left));
+  document.getElementById('s-left').className='summary-val '+(left<0?'red-text':'green-text');
+  document.getElementById('main-bar').style.width=pct+'%';
+  document.getElementById('main-bar').style.background=pct>85?'#f87171':pct>60?'#fbbf24':'#4ade80';
+  document.getElementById('pct-label').textContent=pct+'%';
+
+  const cl=document.getElementById('catList');
+  cl.innerHTML=Object.entries(CATS).map(([k,c])=>{
+    const s=mt.filter(t=>t.cat===k).reduce((a,t)=>a+t.amt,0);
+    const p=Math.min(100,Math.round(s/c.budget*100));
+    const over=s>c.budget;
+    return `<div class="cat-item">
+      <div class="cat-top">
+        <div class="cat-left">
+          <div class="cat-emoji">${c.emoji}</div>
+          <div><div class="cat-name">${c.name}</div><div class="cat-sub">${fmt(c.budget)}/tháng</div></div>
+        </div>
+        <div class="cat-right">
+          <div class="cat-spent" style="color:${over?'#f87171':c.color}">${fmtFull(s)}</div>
+          <div class="cat-budget">${p}%</div>
+        </div>
+      </div>
+      <div class="bar-track"><div class="bar-fill" style="width:${p}%;background:${over?'#f87171':c.color}"></div></div>
+    </div>`;
+  }).join('');
+
+  const tl=document.getElementById('txList');
+  const sorted=[...mt].sort((a,b)=>new Date(b.date)-new Date(a.date));
+  tl.innerHTML=sorted.length===0
+    ?'<div class="empty-state"><div class="empty-icon">📭</div><div class="empty-text">Chưa có khoản nào tháng này</div></div>'
+    :sorted.map(t=>`<div class="tx-item">
+      <div class="tx-dot" style="background:${CATS[t.cat]?.color||'#666'}"></div>
+      <div class="tx-body">
+        <div class="tx-name">${t.name}</div>
+        <div class="tx-meta">${CATS[t.cat]?.emoji||''} ${CATS[t.cat]?.name||t.cat} · ${t.date}</div>
+      </div>
+      <div class="tx-amt">-${fmtFull(t.amt)}</div>
+      <button class="tx-del" onclick="delTx(${t.id})">×</button>
+    </div>`).join('');
+
+  const now=new Date();
+  const diff=Math.max(0,TRIP-now);
+  const days=Math.floor(diff/86400000);
+  const ms=Math.floor(days/30), ws=Math.floor((days%30)/7), ds=days%7;
+  document.getElementById('countdown').innerHTML=
+    `<div class="cd-box"><div class="cd-num">${ms}</div><div class="cd-label">tháng</div></div>
+     <div class="cd-box"><div class="cd-num">${ws}</div><div class="cd-label">tuần</div></div>
+     <div class="cd-box"><div class="cd-num">${ds}</div><div class="cd-label">ngày</div></div>
+     <div class="cd-box"><div class="cd-num">${days}</div><div class="cd-label">tổng</div></div>`;
+
+  const got=txs.filter(t=>t.cat==='dulich').reduce((s,t)=>s+t.amt,0);
+  const gpct=Math.min(100,Math.round(got/GOAL*100));
+  document.getElementById('prog-pct').textContent=gpct+'%';
+  document.getElementById('prog-fill').style.width=gpct+'%';
+  document.getElementById('prog-got').textContent=fmtFull(got);
+  document.getElementById('prog-left').textContent=fmtFull(Math.max(0,GOAL-got));
+
+  const mLeft=Math.max(1,Math.ceil((TRIP-now)/2592000000));
+  const need=Math.max(0,GOAL-got);
+  const perM=Math.ceil(need/mLeft);
+  const tip=document.getElementById('tip-card');
+  if(gpct>=100){
+    tip.textContent='Đủ tiền rồi! Đặt vé đi thôi 🎉';
+    tip.className='tip-card';
+  } else {
+    const ok=perM<=3000000;
+    tip.className='tip-card'+(ok?'':' warn');
+    tip.innerHTML=`Cần để dành <strong>${fmtFull(perM)}/tháng</strong> trong ${mLeft} tháng tới. ${ok?'Đang theo đúng plan — cứ vậy chiến tiếp!':'Hơi lố so với plan 3tr/tháng, nên để dành thêm một chút.'}`;
+  }
+}
+
+function switchPage(name, btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tbar-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  btn.classList.add('active');
+  const titles={home:'Tháng này',add:'Thêm chi tiêu',trip:'Chuyến Trung Quốc'};
+  document.getElementById('pageTitle').textContent=titles[name]||'';
+}
+
+document.getElementById('txDate').value=new Date().toISOString().slice(0,10);
+
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('./sw.js').catch(()=>{});
+}
+
+render();
+</script>
+</body>
+</html>
